@@ -19,7 +19,7 @@ import {
 } from './results.js'
 import { UpstreamProxy } from './upstream.js'
 import { createLogger } from './logger.js'
-import { normalizeSession, sanitizeEvent, parseToolArguments, commandOfToolCall, isSystemInjectedUserMessage } from './bridge/normalize.js'
+import { normalizeSession, sanitizeEvent, parseToolArguments, commandOfToolCall, isSystemInjectedUserMessage, eventPreviewText, deriveTitle } from './bridge/normalize.js'
 import { registerPublic } from './routes/public.js'
 import { registerAdmin } from './routes/admin.js'
 import { registerSessions } from './routes/sessions.js'
@@ -118,6 +118,10 @@ export class MobileGateway {
       onChanged: () => this.scheduleSessionsBroadcast(),
       answerContinued: (sessionId, callId, answer) => this.bridge.answerContinuedQuestion(sessionId, callId, answer),
     })
+    // Recently completed turns, kept for reconnect catch-up (snapshot + REST). The live
+    // `task_finished` frame is global so a phone can notify for any session, not only the
+    // one currently subscribed to its timeline.
+    this.completions = []
 
     this.router = new Router()
     registerPublic(this.router, this)
@@ -1613,6 +1617,7 @@ export class MobileGateway {
       workspaces: (workspaces ?? []).map(w => this.workspaceView(w)),
       pendingApprovals: pending,
       pendingQuestions: client ? this.questions.listPending() : [],
+      completions: client ? this.listCompletions() : [],
       features: this.features(),
     }
   }
@@ -1674,6 +1679,7 @@ export class MobileGateway {
       this.hub.publish('event', { event: this._wireEvent(event) }, { sessionId: sid })
       if (event.type === 'turn/end') {
         try { this.broker.cancelSession(sid) } catch { /* ignore */ }
+        this._recordTurnCompletion(sid, event)
       }
       if (
         event.type === 'permission/preset' || event.type === 'approval/policy' || event.type === 'sandbox/mode'
@@ -1715,6 +1721,51 @@ export class MobileGateway {
       // `stream` is already stripped by sanitizeEvent; keep payload compact.
     }
     return ev
+  }
+
+  /** Latest completed-turn notices for reconnect catch-up / background refresh. */
+  listCompletions(since) {
+    const cutoff = Number(since)
+    const rows = Number.isFinite(cutoff) ? this.completions.filter(c => Number(c.at ?? 0) > cutoff) : this.completions
+    return rows.slice(-50)
+  }
+
+  _recordTurnCompletion(sessionId, event) {
+    try {
+      const reason = event?.data?.reason?.kind ?? 'completed'
+      if (reason !== 'completed') return
+      const sid = String(sessionId ?? '')
+      if (!sid) return
+      const id = `${sid}:${event.seq}`
+      if (this.completions.some(c => c.id === id)) return
+      const events = this.cache.list(sid)
+      let detail = ''
+      for (let i = events.length - 1; i >= 0; i--) {
+        const ev = events[i]
+        if (ev.type === 'turn/end' && ev.seq < event.seq) break
+        if (ev.type === 'assistant/message') {
+          const text = eventPreviewText(ev).trim()
+          if (text) { detail = text; break }
+        }
+      }
+      const meta = this._sessionMeta.get(sid)
+      let title = String(meta?.title ?? '').trim()
+      if (!title) title = deriveTitle(events, '')
+      const completion = {
+        id,
+        sessionId: sid,
+        sessionTitle: title,
+        detail: detail.slice(0, 600),
+        at: Number.isFinite(Number(event.time)) ? Number(event.time) : Date.now(),
+        seq: event.seq,
+      }
+      this.completions.push(completion)
+      while (this.completions.length > 50) this.completions.shift()
+      this.hub.publish('task_finished', { completion }, { scope: 'all' })
+      this.logger?.info?.(`task completed sid=${sid} seq=${event.seq} (notify feed)`)
+    } catch (error) {
+      this.logger?.debug?.(`record completion failed: ${error?.message ?? error}`)
+    }
   }
 
   _rememberCall(sessionId, event) {

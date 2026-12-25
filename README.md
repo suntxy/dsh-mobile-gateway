@@ -3,7 +3,7 @@
 **简体中文** · [English](README_EN.md)
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.4.20-4D6BFE" alt="version 0.4.20">
+  <img src="https://img.shields.io/badge/version-0.4.21-4D6BFE" alt="version 0.4.21">
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3%20%3C0.4.0-5B4BF5" alt="DSH >=0.3.0-rc.3 <0.4.0">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
@@ -21,7 +21,7 @@
 | **dsh-mobile-gateway** | 本仓库，安装进 DSH | 在 Mac 上提供本机网关与桌面「设置 → 手机连接」面板，准备局域网与 Tailscale 通道 |
 | **dsh mobile** | [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | 原生 iOS App：扫码配对、看实时时间线、审批、读文件和结果、发指令 |
 
-当前配套版本均为 `0.4.20`。网关兼容 DSH `>=0.3.0-rc.3 <0.4.0`，需要 Node.js 20+；App 要求 iOS 17+。
+当前配套版本均为 `0.4.21`。网关兼容 DSH `>=0.3.0-rc.3 <0.4.0`，需要 Node.js 20+；App 要求 iOS 17+。
 
 ## 快速开始
 
@@ -102,6 +102,13 @@ curl -s http://127.0.0.1:30800/mobile-api/v1/health
 
 配对码为 6 位数字、5 分钟内有效、一次性使用，只保存哈希；连续错误 8 次锁定 10 分钟。可在面板中重命名或随时吊销单台 / 全部设备。
 
+## 任务完成通知（0.4.21）
+
+- 每个 `turn/end (completed)` 会在网关生成一条小型完成通知 `{id: "<sessionId>:<seq>", sessionId, sessionTitle, detail, at, seq}`；`id` 在实时帧 / 重连快照 / 后台刷新间保持稳定，供 App 去重。
+- **全局 `task_finished` 帧**：向所有在线手机广播，不要求订阅该会话；即使手机停留在主页、其他会话或其它 tab，也能为后台完成的会话发本地通知（App 在前台时同样显示横幅/声音）。
+- **重连/后台补投**：最近 50 条完成记录保存在内存，并随 WebSocket `snapshot.completions` 与 `GET /mobile-api/v1/notifications/completions?since=<ms>` 返回（需设备令牌）；App 在重连、回到前台、`BGAppRefresh` 时补投未见过的完成。网关重启后内存列表清空，App 仍可从会话状态/重新完成获取。
+- **边界**：网关本身不配置 APNs 中继；App 被 iOS 完全挂起/杀掉时，通知依赖 iOS 的后台刷新窗口（`BGAppRefresh`，时机由系统决定）或下次打开 App 时的补投。真正的远程唤醒需要 Apple APNs 密钥与服务端中继，当前未内置。
+
 ## 配置
 
 配置写入 DSH profile 的插件条目（`cordis.patch.yml` 的 `config`，或宿主提供的插件配置入口）：
@@ -132,7 +139,7 @@ WebSocket 心跳、重放环大小、审批审计等高级项见 [`src/config.js
 git clone https://github.com/suntxy/dsh-mobile-gateway.git
 cd dsh-mobile-gateway
 npm ci
-npm test                          # 97 项：网关契约 / 单元 / 通道 / mock 测试，无需真实宿主
+npm test                          # 98 项：网关契约 / 单元 / 通道 / mock 测试，无需真实宿主
 npm run mock                      # 在 127.0.0.1:30800 启动完整 mock 网关
 ```
 
@@ -149,8 +156,8 @@ iOS 模拟器联调（Mock）：在 mock 模式下连接 `http://127.0.0.1:30800
 
 ```sh
 npm test
-npm pack                          # -> dsh-mobile-gateway-0.4.20.tgz
-dsh plugin --profile desktop add ./dsh-mobile-gateway-0.4.20.tgz
+npm pack                          # -> dsh-mobile-gateway-0.4.21.tgz
+dsh plugin --profile desktop add ./dsh-mobile-gateway-0.4.21.tgz
 ```
 
 移动端调试时也可以抓取 `mock/` 内的示例文件（代码、图片、PDF、音视频），覆盖预览与播放场景。

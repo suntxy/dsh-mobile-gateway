@@ -3,7 +3,7 @@
 [简体中文](README.md) · **English**
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.4.20-4D6BFE" alt="version 0.4.20">
+  <img src="https://img.shields.io/badge/version-0.4.21-4D6BFE" alt="version 0.4.21">
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3%20%3C0.4.0-5B4BF5" alt="DSH >=0.3.0-rc.3 <0.4.0">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
@@ -21,7 +21,7 @@ The plugin runs inside DeepSeek Harness on your Mac and exposes sessions, approv
 | **dsh-mobile-gateway** | This repository, installed in DSH | Runs the Mac-side gateway and the desktop **Settings → Phone access** panel, and prepares the LAN and Tailscale paths |
 | **dsh mobile** | [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | Native iOS app: pair by QR code, follow the live timeline, approve tool calls, read files and results, and send messages |
 
-The two companion repositories currently release `0.4.20` together. The gateway supports DSH `>=0.3.0-rc.3 <0.4.0` and requires Node.js 20+. The app requires iOS 17+.
+The two companion repositories currently release `0.4.21` together. The gateway supports DSH `>=0.3.0-rc.3 <0.4.0` and requires Node.js 20+. The app requires iOS 17+.
 
 ## Quick Start
 
@@ -102,6 +102,13 @@ The desktop **Settings → Phone access** panel generates the QR code, shows cha
 
 Pairing codes are six digits, valid for five minutes, single-use, and stored only as hashes; eight consecutive failures lock pairing for ten minutes. You can rename or revoke one or all devices from the panel at any time.
 
+## Task completion notifications (0.4.21)
+
+- Every completed `turn/end` produces a small gateway completion notice `{id: "<sessionId>:<seq>", sessionId, sessionTitle, detail, at, seq}`. The stable `id` allows the iOS app to dedupe across live frames, reconnect snapshots and background refresh.
+- **Global `task_finished` frame**: broadcast to every connected phone regardless of subscription, so a task finishing in another session/tab (or while the app is in the foreground) can still produce a banner/sound.
+- **Catch-up**: the latest 50 notices are kept in memory and exposed via `snapshot.completions` and `GET /mobile-api/v1/notifications/completions?since=<ms>` (device auth). The app drains them on reconnect, foreground return and `BGAppRefresh`.
+- **Boundary**: the gateway does not bundle an APNs relay. If iOS fully suspends/kills the app, delivery relies on the opportunistic `BGAppRefresh` window or the next app open; true remote wake-up needs an Apple APNs key and relay (not configured here).
+
 ## Configuration
 
 Configuration goes in the plugin's DSH profile entry (the `config` block of `cordis.patch.yml`, or the host's plugin-configuration surface):
@@ -132,7 +139,7 @@ WebSocket heartbeat, replay buffer, approval auditing, and other advanced keys a
 git clone https://github.com/suntxy/dsh-mobile-gateway.git
 cd dsh-mobile-gateway
 npm ci
-npm test                          # 97 gateway contract / unit / channel / mock tests; no real host needed
+npm test                          # 98 gateway contract / unit / channel / mock tests; no real host needed
 npm run mock                      # complete mock gateway on 127.0.0.1:30800
 ```
 
@@ -149,8 +156,8 @@ Build and install from source:
 
 ```sh
 npm test
-npm pack                          # -> dsh-mobile-gateway-0.4.20.tgz
-dsh plugin --profile desktop add ./dsh-mobile-gateway-0.4.20.tgz
+npm pack                          # -> dsh-mobile-gateway-0.4.21.tgz
+dsh plugin --profile desktop add ./dsh-mobile-gateway-0.4.21.tgz
 ```
 
 The `mock/` directory also includes sample code, images, PDFs, audio, and video for exercising previews and playback during mobile development.

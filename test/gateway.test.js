@@ -840,7 +840,7 @@ test('admin API is loopback-only and rejects foreign origins / proxied headers',
   try {
     const ok = await app.api('GET', `${P}/admin/status`)
     assert.equal(ok.status, 200)
-    assert.equal(ok.body.gateway.version, '0.4.20')
+    assert.equal(ok.body.gateway.version, '0.4.21')
     assert.equal(ok.body.publicOrigin, 'https://test-host.tailnet.ts.net:8443')
     assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(ok.body.loopbackOrigin), 'loopbackOrigin points at the mobile gateway itself')
     assert.equal(ok.body.loopbackOrigin, `http://127.0.0.1:${ok.body.gateway.port}`)
@@ -1562,6 +1562,46 @@ test('user-questions host bridge: timed question expires to continued, stays pen
     assert.deepEqual(calls[0], { sessionId: sid, callId: 'call_timed_1', answer: { answers: [{ id: 'scope', selected: [], custom: '请按方案甲继续' }] } })
     await dev.waitFor(f => f.type === 'question_resolved' && f.data.question.qid === qid, { label: 'continued question resolved' })
     assert.equal(app.gateway.questions.listPending(sid).length, 0)
+  } finally { await app.close() }
+})
+
+test('task completion feed: global task_finished frame (even without subscription), snapshot catch-up and REST since cursor', async () => {
+  const app = await boot()
+  try {
+    const { token } = await app.pair('Notification phone')
+    // Deliberately NOT subscribed to any session: completion notices are global so a phone
+    // waiting on Home / another session still gets the finished frame.
+    const dev = app.connectWs(token)
+    await dev.open()
+    await dev.waitFor(f => f.type === 'snapshot', { label: 'snapshot' })
+    const created = await app.api('POST', `${P}/sessions`, { token, body: { text: '你好' } })
+    const sid = created.body.session.sessionId
+    const approval = await dev.waitFor(f => f.type === 'approval' && f.sessionId === sid, { label: 'approval', timeout: 8000 })
+    await app.api('POST', `${P}/sessions/${sid}/approvals/${approval.data.approval.aid}`, { token, body: { decision: 'allow' } })
+    const frame = await dev.waitFor(f => f.type === 'task_finished' && f.data?.completion?.sessionId === sid, { label: 'task_finished frame', timeout: 10000 })
+    const c = frame.data.completion
+    assert.match(c.id, new RegExp(`^${sid}:\\d+$`))
+    assert.equal(c.sessionId, sid)
+    assert.equal(typeof c.seq, 'number')
+    assert.equal(typeof c.at, 'number')
+    assert.ok(c.sessionTitle && c.sessionTitle.length > 0, 'completion carries a session title for the banner')
+    assert.ok(c.detail && c.detail.length > 0, 'completion carries a final-answer preview')
+    assert.ok(!('token' in c) && !('events' in c), 'completion payload is small and safe')
+
+    // Reconnect snapshot carries the same notice for catch-up when the WS frame was missed.
+    const dev2 = app.connectWs(token)
+    await dev2.open()
+    const snap = await dev2.waitFor(f => f.type === 'snapshot', { label: 'catch-up snapshot' })
+    assert.ok(snap.data.completions.some(x => x.id === c.id && x.sessionId === sid))
+    // REST endpoint for background refresh with a `since` cursor.
+    const listed = await app.api('GET', `${P}/notifications/completions`, { token })
+    assert.equal(listed.status, 200)
+    assert.ok(listed.body.completions.some(x => x.id === c.id))
+    const after = await app.api('GET', `${P}/notifications/completions?since=${encodeURIComponent(String(c.at + 1000))}`, { token })
+    assert.equal(after.status, 200)
+    assert.equal(after.body.completions.some(x => x.id === c.id), false)
+    const unauth = await app.api('GET', `${P}/notifications/completions`)
+    assert.equal(unauth.status, 401)
   } finally { await app.close() }
 })
 

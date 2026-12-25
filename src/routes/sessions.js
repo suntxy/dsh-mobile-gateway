@@ -117,6 +117,12 @@ export function registerSessions(router, g) {
   }, { auth: true, perm: 'allowInput' })
 
   // ---------- interactive user questions / plan review ----------
+  // Completed-turn notices for background refresh / reconnect catch-up. `since` is a
+  // host-clock millisecond timestamp; an omitted value returns the recent tail.
+  router.get(`${P}/notifications/completions`, async (req, res, ctx) => {
+    sendJson(res, 200, { completions: g.listCompletions(ctx.query.get('since') ?? undefined) })
+  }, { auth: true })
+
   router.get(`${P}/sessions/:id/questions`, async (req, res, ctx) => {
     const session = await g.requireSession(ctx.params.id)
     sendJson(res, 200, { questions: g.questions.listPending(session.sessionId) })
