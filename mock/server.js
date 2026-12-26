@@ -136,6 +136,7 @@ gw.router.post('/mobile-api/v1/admin/mock/seed-turns', async (req, res) => {
       turns: body.turns,
       noise: body.noise,
       title: body.title,
+      lastAnswer: body.lastAnswer,
     })
     gw.scheduleSessionsBroadcast?.()
     gw.scheduleWorkspacesBroadcast?.()

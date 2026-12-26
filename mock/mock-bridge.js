@@ -246,7 +246,7 @@ export class MockBridge {
    * Verification-only fixture: a finished multi-turn conversation with one tool-heavy
    * latest turn. Used by the mock admin seed hook and the history pagination tests.
    */
-  async seedTurnsHistory({ turns = 12, noise = 0, title } = {}) {
+  async seedTurnsHistory({ turns = 12, noise = 0, title, lastAnswer } = {}) {
     const count = Math.max(1, Math.min(Math.trunc(Number(turns)) || 12, 20))
     const noisy = Math.max(0, Math.min(Math.trunc(Number(noise)) || 0, 300))
     const resolvedTitle = typeof title === 'string' && title.trim() ? title.trim() : `历史分页 · ${count} 轮`
@@ -262,6 +262,7 @@ export class MockBridge {
       events.push({ seq: seq++, type, time: base + seq * 5, data })
       return seq - 1
     }
+    const customAnswer = typeof lastAnswer === 'string' && lastAnswer.trim() ? lastAnswer.trim() : ''
     for (let i = 1; i <= count; i++) {
       const isLatest = i === count
       add('turn/start', { turn: i })
@@ -313,7 +314,10 @@ export class MockBridge {
         step: 1,
         message: {
           role: 'assistant',
-          content: [{ type: 'text', text: `## 第 ${i} 轮回答\n\n这是第 ${i} 轮模型答复正文，用于检查左侧排版。\n\n| 项目 | 状态 |\n| --- | --- |\n| 第 ${i} 轮 | ✅ 完成 |\n\n- 第 ${i} 轮要点一\n- 第 ${i} 轮要点二\n\n- [x] 已渲染 Markdown\n\n\`\`\`swift\nlet round = ${i}\n\`\`\`` }],
+          content: [{
+            type: 'text',
+            text: (isLatest && customAnswer) ? customAnswer : `## 第 ${i} 轮回答\n\n这是第 ${i} 轮模型答复正文，用于检查左侧排版。\n\n| 项目 | 状态 |\n| --- | --- |\n| 第 ${i} 轮 | ✅ 完成 |\n\n- 第 ${i} 轮要点一\n- 第 ${i} 轮要点二\n\n- [x] 已渲染 Markdown\n\n\`\`\`swift\nlet round = ${i}\n\`\`\``,
+          }],
         },
       })
       add('turn/end', { turn: i, reason: { kind: 'completed' } })
