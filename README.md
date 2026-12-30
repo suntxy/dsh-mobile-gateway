@@ -9,9 +9,18 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
-**DeepSeek Harness 桌面端插件，与 [dsh mobile](https://github.com/suntxy/dsh-mobile-ios) iOS App 配套使用。**
+> **配套 App（必须）：** 在 App Store 下载 **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)**（iPhone / iPad，iOS 17+）。
+> 本仓库是 DSH 桌面端插件，**必须配合这个 App 使用**；App 源码、完整说明与连接配对教程见 **[suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios)**（[连接配置 / 配对](https://github.com/suntxy/dsh-mobile-ios#connection)）。
+
+**DeepSeek Harness 桌面端插件，与 [dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)（[dsh mobile](https://github.com/suntxy/dsh-mobile-ios)）iOS App 配套使用。**
 
 插件运行在 Mac 的 DSH 桌面端中，把会话、审批、提问、文件、结果与定时任务通过受设备令牌保护的 HTTP / WebSocket 网关提供给 iPhone / iPad。它不是独立 App，也不替代 DSH 桌面端：**Mac 上安装本插件，手机上安装并打开 dsh mobile，两边配对后即可远程查看和操作 Mac 上的 DSH 会话。**
+
+## 使用说明（3 步上手）
+
+1. **在 Mac 的 DSH 安装本插件** → 重启 DeepSeek Harness；DSH **设置 → 手机连接** 出现即安装成功（详细步骤见下方「快速开始」第 2–3 步）。
+2. **在 iPhone / iPad 下载 App**：在 App Store 搜索并下载 **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)**。若所在 App Store 区域未上架，可按 [iOS 仓库 dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) 的「从源码构建」安装。
+3. **在 App 中扫码配对**：DSH **设置 → 手机连接 → 生成配对码** → 打开 App 点 **扫码配对**（同一 Wi‑Fi 也可选「附近的 Mac」）→ 点 **连接并配对**。配对一次即可：同一 Wi‑Fi 自动走局域网，异地自动切换 Tailscale。
 
 ## 配套组成
 
@@ -19,16 +28,16 @@
 |---|---|---|
 | DSH 桌面端 | Mac 上已安装的 DeepSeek Harness | 运行 Agent、会话、工作区、工具和宿主能力 |
 | **dsh-mobile-gateway** | 本仓库，安装进 DSH | 在 Mac 上提供本机网关与桌面「设置 → 手机连接」面板，准备局域网与 Tailscale 通道 |
-| **dsh mobile** | [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | 原生 iOS App：扫码配对、看实时时间线、审批、读文件和结果、发指令 |
+| **dsh mobile terminal**（dsh mobile） | [App Store](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830) · [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | 原生 iOS App：扫码配对、看实时时间线、审批、读文件和结果、发指令 |
 
-当前配套版本均为 `0.4.21`。网关兼容 DSH `>=0.3.0-rc.3 <0.4.0`，需要 Node.js 20+；App 要求 iOS 17+。
+网关当前版本 `0.4.21`。网关兼容 DSH `>=0.3.0-rc.3 <0.4.0`，需要 Node.js 20+；iOS App 要求 iOS 17+，在 App Store 下载 **dsh mobile terminal**。
 
 ## 快速开始
 
 ### 1. 准备
 
 - **Mac**：已安装并登录 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面端，Node.js 20+。
-- **iPhone / iPad**：按 [dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios#readme) 的说明构建并安装 dsh mobile（iOS 17+，Xcode 16+）。
+- **iPhone / iPad**：在 App Store 下载 **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)**（iOS 17+）；若所在区未上架，可按 [dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios#readme) 从源码构建（需要 Xcode 16+）。
 - **同一 Wi‑Fi**：手机和 Mac 在同一局域网即可使用局域网直连。
 - **异地使用（可选）**：Mac 和 iPhone 都安装 Tailscale、登录同一 tailnet，并在 Mac 上已有由 `tailscale serve` 开放的 HTTPS 端口；插件会复用它。
 
@@ -58,10 +67,10 @@ curl -s http://127.0.0.1:30800/mobile-api/v1/health
 
 能看到监听端口和健康检查 JSON，就说明插件已经运行。
 
-### 4. 用 iOS App 配对
+### 4. 用 dsh mobile terminal 配对
 
 1. 在 Mac 的 DSH 打开 **设置 → 手机连接**，生成配对二维码（含一次性配对码和可用地址）。
-2. 在 iPhone / iPad 打开 dsh mobile 的配对页，扫描二维码，或点选「附近的 Mac」自动发现同一 Wi‑Fi 下的这台 Mac。
+2. 在 iPhone / iPad 打开 dsh mobile terminal 的配对页，扫描二维码，或点选「附近的 Mac」自动发现同一 Wi‑Fi 下的这台 Mac。
 3. 配对成功后，App 将设备令牌保存到系统钥匙串，自动连接网关。
 4. 手机与 Mac 在同一 Wi‑Fi 时优先走局域网；已启用 Tailscale 时，离开家也会自动切换到远程通道，**不需要重新配对**。
 
@@ -199,6 +208,13 @@ dsh-mobile-gateway/
 - 配对码只存哈希、一次性且 5 分钟过期，连续失败锁定；设备令牌为 32 字节随机值，磁盘只存哈希，吊销后 REST 立即 401、WebSocket 断开。
 - 文件读取受路径围栏限制，仅开放会话工作区根目录与 DSH 产物 / 附件目录；拒绝路径穿越、符号链接逃逸以及 `~/.ssh`、`~/.dsh/profiles`、`~/.config` 等路径。
 - 日志只记录设备、动作、工具名和命令摘要，不记录消息正文、配对码或令牌；对桌面设置只开放新会话默认权限与默认模型两个白名单写入口。
+
+## 相关链接
+
+- **iOS App（App Store）**：[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)
+- **iOS 客户端源码与完整说明**：[suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios)
+- **iOS 端安装 / 配对说明**：[README → 连接配置](https://github.com/suntxy/dsh-mobile-ios#connection)
+- **本网关文档**：[简体中文](README.md) · [English](README_EN.md)
 
 ## 许可
 

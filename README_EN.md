@@ -9,9 +9,18 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
-**DeepSeek Harness desktop plugin for the [dsh mobile](https://github.com/suntxy/dsh-mobile-ios) iOS app.**
+> **Companion app (required):** download **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)** from the App Store (iPhone / iPad, iOS 17+).
+> This repository is a DSH desktop plugin and **must be used together with that app**. The app source, full documentation and connection/pairing guide live at **[suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios)** ([connection setup](https://github.com/suntxy/dsh-mobile-ios#connection)).
+
+**DeepSeek Harness desktop plugin for the [dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830) ([dsh mobile](https://github.com/suntxy/dsh-mobile-ios)) iOS app.**
 
 The plugin runs inside DeepSeek Harness on your Mac and exposes sessions, approvals, questions, files, results, and scheduled tasks to iPhone / iPad through a device-token-protected HTTP / WebSocket gateway. It is not a standalone app and does not replace DSH desktop: **install this plugin on the Mac, install and open dsh mobile on the phone, then pair the two to view and control your DSH sessions on the Mac from your phone.**
+
+## Usage in 3 steps
+
+1. **Install this plugin in DSH on your Mac** → restart DeepSeek Harness; **Settings → Phone access** appearing means the install succeeded (details in Quick Start steps 2–3 below).
+2. **Get the app on iPhone / iPad**: search for and download **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)** from the App Store. If it is not available in your App Store region, install from source via the [dsh-mobile-ios repository](https://github.com/suntxy/dsh-mobile-ios).
+3. **Pair by scanning in the app**: DSH **Settings → Phone access → Generate pairing code** → open the app, tap **Scan to pair** (or pick this Mac under **Nearby Macs** on the same Wi‑Fi) → **Connect & Pair**. Pair once: the app uses LAN on the same Wi‑Fi and auto-switches to Tailscale when away.
 
 ## Components
 
@@ -19,16 +28,16 @@ The plugin runs inside DeepSeek Harness on your Mac and exposes sessions, approv
 |---|---|---|
 | DSH desktop | Installed DeepSeek Harness on your Mac | Runs agents, sessions, workspaces, tools, and host services |
 | **dsh-mobile-gateway** | This repository, installed in DSH | Runs the Mac-side gateway and the desktop **Settings → Phone access** panel, and prepares the LAN and Tailscale paths |
-| **dsh mobile** | [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | Native iOS app: pair by QR code, follow the live timeline, approve tool calls, read files and results, and send messages |
+| **dsh mobile terminal** (dsh mobile) | [App Store](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830) · [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios) | Native iOS app: pair by QR code, follow the live timeline, approve tool calls, read files and results, and send messages |
 
-The two companion repositories currently release `0.4.21` together. The gateway supports DSH `>=0.3.0-rc.3 <0.4.0` and requires Node.js 20+. The app requires iOS 17+.
+The gateway is currently `0.4.21`. It supports DSH `>=0.3.0-rc.3 <0.4.0` and requires Node.js 20+. The iOS app requires iOS 17+ and is available on the App Store as **dsh mobile terminal**.
 
 ## Quick Start
 
 ### 1. Prepare
 
 - **Mac**: [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) desktop app installed and signed in, with Node.js 20+.
-- **iPhone / iPad**: build and install dsh mobile by following [dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios#readme) (iOS 17+, Xcode 16+).
+- **iPhone / iPad**: download **[dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)** from the App Store (iOS 17+). If it is not listed in your region, build from source via [dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios#readme) (Xcode 16+ required).
 - **Same Wi‑Fi** for direct LAN access: the phone and Mac should be on the same local network.
 - **Remote access (optional)**: install Tailscale on the Mac and iPhone and sign both into the same tailnet. The Mac should already expose an HTTPS port through `tailscale serve`; the plugin reuses it.
 
@@ -58,10 +67,10 @@ curl -s http://127.0.0.1:30800/mobile-api/v1/health
 
 A listening port and a health-check JSON response confirm that the plugin is running.
 
-### 4. Pair from the iOS app
+### 4. Pair from dsh mobile terminal
 
 1. On the Mac, open **Settings → Phone access** in DSH and generate the pairing QR code. It contains a one-time pairing code and the available addresses.
-2. On iPhone / iPad, open the pairing page in dsh mobile and scan the QR code, or pick your Mac from **Nearby Macs** on the same Wi‑Fi.
+2. On iPhone / iPad, open the pairing page in dsh mobile terminal and scan the QR code, or pick your Mac from **Nearby Macs** on the same Wi‑Fi.
 3. After pairing, the app stores its device token in the system Keychain and connects to the gateway automatically.
 4. On the same Wi‑Fi the app prefers the LAN path. With Tailscale enabled it automatically switches to the remote path when you leave home, **without re-pairing**.
 
@@ -199,6 +208,13 @@ dsh-mobile-gateway/
 - Pairing codes are stored only as hashes, are single-use, and expire after five minutes; repeated failures lock pairing. Device tokens are 32 random bytes, stored only as hashes, and revocation immediately returns 401 on REST and closes WebSockets.
 - File access is fenced to session workspace roots and DSH artifact / attachment directories. Path traversal, symlink escapes, and paths such as `~/.ssh`, `~/.dsh/profiles`, and `~/.config` are rejected.
 - Logs record only devices, actions, tool names, and command summaries — never message bodies, pairing codes, or tokens. The only host settings writable through the gateway are the allow-listed default permission and default model for new sessions.
+
+## Related links
+
+- **iOS app (App Store)**: [dsh mobile terminal](https://apps.apple.com/us/app/dsh-mobile-terminal/id6849469830)
+- **iOS client source & full documentation**: [suntxy/dsh-mobile-ios](https://github.com/suntxy/dsh-mobile-ios)
+- **iOS install / pairing guide**: [README → Connect & pair](https://github.com/suntxy/dsh-mobile-ios#connection)
+- **Gateway docs**: [简体中文](README.md) · [English](README_EN.md)
 
 ## License
 
